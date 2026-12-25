@@ -125,7 +125,7 @@ On the original pad, R is the GameCube's Z button. Change any button in **Settin
 | | Christmas mode | Off at first |
 | Display | Aspect ratio | 5:3 fills the screen. 4:3 is the original shape, with bars at the sides |
 | | Picture quality | **Standard** 400 × 240 · **Wide** 800 × 240 · **Wide + Smooth** adds smoother edges |
-| | Shadows | **Off** (fastest), **Circles**, **Link only** or **Everyone** for real shadows. Off at first |
+| | Shadows | **Off** (fastest), **Circles**, **Link only** or **Everyone** for real shadows. **Everyone** at first |
 | | FPS display | Off, a number, or a graph |
 | Controls | Touch camera | Drag on empty space to turn the camera |
 | | Gyro aiming | Tilt the 3DS to aim the bow, hookshot, boomerang and telescope |

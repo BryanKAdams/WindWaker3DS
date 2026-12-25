@@ -62,8 +62,8 @@ Is your disc image an `.rvz`, `.wia`, `.gcz` or `.ciso`? [Convert it in Dolphin 
 
 ## Speed
 
-Measured on a real New 3DS XL with version 1.0.0 and the settings it starts with (Standard, 400 × 240, real shadows off),
-about 20 seconds per place:
+Measured on a real New 3DS XL at Standard picture quality (400 × 240) with real shadows **off**, about 20 seconds per place. The game
+starts with shadows on, which we haven't timed, so it may run a little slower until you turn them off:
 
 | Place | Average | Slowest 5% of frames |
 |---|---|---|
@@ -76,6 +76,8 @@ about 20 seconds per place:
 
 Some places are slower. The slowest we have measured is the second fight with Gohma, inside Ganon's Tower, at about 26 fps.
 You can also notice a short pause when a new area loads.
+
+**Known problem:** late in the game, a hall in Helmaroc King's tower can turn bright orange. We plan to fix it in a later update.
 
 ## Good to know
 
