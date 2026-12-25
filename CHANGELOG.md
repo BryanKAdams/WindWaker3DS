@@ -1,0 +1,14 @@
+# What's new
+
+## 1.0.0 (first release)
+
+- The whole game, native on the New 3DS, with a full bottom-screen menu.
+- Setup for Windows: converts your disc, finds the SD card and copies everything, or sends it over Wi-Fi.
+- An animated HOME Menu banner, made from your own disc.
+- If the game freezes or crashes, it tries to save a report on the SD card.
+
+**Known problems**
+
+- 3D is experimental. Raising the slider froze earlier test versions.
+- A few busy places run below 30 frames per second, mostly late in the game.
+- The big pigs all have the same color.

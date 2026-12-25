@@ -1,0 +1,31 @@
+name: Report a problem
+description: Something in Setup or in the game went wrong
+body:
+  - type: markdown
+    attributes:
+      value: "Please check the [guide](https://github.com/BryanKAdams/WindWaker3DS/blob/main/docs/GUIDE.md#something-wrong) first. Never attach disc images, CIAs, or converted game files."
+  - type: dropdown
+    id: where
+    attributes: {label: Where did it happen?, options: [Setup on the PC, Installing with FBI, In the game]}
+    validations: {required: true}
+  - type: dropdown
+    id: console
+    attributes: {label: Which console?, options: [New 3DS, New 3DS XL, New 2DS XL, Other]}
+    validations: {required: true}
+  - type: input
+    id: version
+    attributes: {label: Version, placeholder: "1.0.0"}
+    validations: {required: true}
+  - type: dropdown
+    id: display
+    attributes: {label: Display mode, options: [Standard, Wide, Wide + Smooth, Not in the game]}
+  - type: dropdown
+    id: slider
+    attributes: {label: Was the 3D slider up?, options: ["No", "Yes", "Not in the game"]}
+  - type: textarea
+    id: what
+    attributes: {label: What happened?, description: "Where you were in the game, what you did just before, and what you saw."}
+    validations: {required: true}
+  - type: textarea
+    id: log
+    attributes: {label: Log or crash report, description: "Paste the technical log from Setup, or the newest crash report in /3ds/ww-touch", render: text}

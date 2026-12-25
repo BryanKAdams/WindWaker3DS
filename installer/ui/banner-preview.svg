@@ -1,0 +1,25 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 120" width="240" height="120">
+  <defs>
+    <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#196696"/>
+      <stop offset="100%" stop-color="#0b2d47"/>
+    </linearGradient>
+    <linearGradient id="gold" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#ffe07d"/>
+      <stop offset="100%" stop-color="#d49b1a"/>
+    </linearGradient>
+  </defs>
+  <rect width="240" height="120" rx="14" fill="url(#sky)"/>
+  <!-- Great Sea waves -->
+  <path d="M0 86 Q30 76 60 86 T120 86 T180 86 T240 86 L240 120 L0 120 Z" fill="#104970" opacity="0.85"/>
+  <path d="M0 98 Q30 90 60 98 T120 98 T180 98 T240 98 L240 120 L0 120 Z" fill="#092942"/>
+  <!-- Stylized wind swirl -->
+  <path d="M36 52 C70 52, 92 46, 114 34 C128 26, 146 28, 146 41 C146 51, 134 56, 126 50 C120 46, 122 38, 129 38" fill="none" stroke="#aee8ff" stroke-width="4" stroke-linecap="round"/>
+  <path d="M62 66 C94 66, 118 62, 138 54" fill="none" stroke="#6cc8f5" stroke-width="2.5" stroke-linecap="round" opacity="0.8"/>
+  <!-- Minimalist golden compass star -->
+  <g transform="translate(184, 50)">
+    <circle r="20" fill="none" stroke="url(#gold)" stroke-width="2" opacity="0.65"/>
+    <polygon points="0,-16 4,-4 16,0 4,4 0,16 -4,4 -16,0 -4,-4" fill="url(#gold)"/>
+    <circle r="3" fill="#0b2d47"/>
+  </g>
+</svg>

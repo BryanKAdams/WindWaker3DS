@@ -1,0 +1,22 @@
+# Never commit disc images, cooked assets, CIAs, saves, or local builds
+*.iso
+*.gcm
+*.rvz
+*.cia
+*.cxi
+*.3dsx
+*.elf
+*.romfs
+*.arc
+*.szs
+*.bdl
+*.bti
+*.p3m
+*.wmb
+*.gci
+*.sav
+hud-glyphs.bin
+__pycache__/
+*.pyc
+dist/
+build/

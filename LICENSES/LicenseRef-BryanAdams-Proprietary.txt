@@ -1,0 +1,7 @@
+Copyright (c) 2026 Bryan Adams. All rights reserved.
+
+This is the second of two licenses for the code LICENSING.md lists as Bryan Adams's own work. The first is GPL-3.0-or-later.
+
+As the copyright holder, Bryan Adams may use, change, build and distribute this code, in source or program form, without
+publishing its source and on any terms he chooses. Nobody else receives any right under this license unless Bryan Adams grants
+it in writing. Programs he releases carry their own terms for players.

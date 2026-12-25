@@ -1,0 +1,103 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Wind Waker 3DS Setup</title>
+  <link rel="icon" href="banner-preview.svg" />
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <div class="ocean-bg"></div>
+  <div class="app-shell">
+    <header class="hero">
+      <div class="hero-left">
+        <h1>The Wind Waker <span>3DS</span></h1>
+        <p class="subtitle">Three steps, and the game is on your New 3DS. Your disc image stays with you: nothing is sent over the internet.</p>
+      </div>
+      <div class="hero-art"><img src="banner-preview.svg" alt="" /></div>
+    </header>
+
+    <main id="steps">
+      <section class="card">
+        <div class="card-head">
+          <span class="step-num" id="num-1">1</span>
+          <div>
+            <h2>Choose your Wind Waker disc image</h2>
+            <p class="muted">Your own USA GameCube disc, as an <code>.iso</code> file.</p>
+          </div>
+          <button class="btn btn-primary" id="pick">Choose file</button>
+        </div>
+        <div id="iso-status" class="status-box hidden" role="status"></div>
+      </section>
+
+      <section class="card">
+        <div class="card-head">
+          <span class="step-num" id="num-2">2</span>
+          <div>
+            <h2>Where should the game go?</h2>
+            <p class="muted">Your saves and everything else on the card stay as they are.</p>
+          </div>
+        </div>
+        <div class="choices" role="radiogroup" aria-label="Where should the game go?">
+          <button class="choice" role="radio" aria-checked="false" data-where="card"><strong>SD card in this PC</strong><small>Fastest</small></button>
+          <button class="choice" role="radio" aria-checked="false" data-where="wifi"><strong>Over Wi-Fi</strong><small>No card reader needed, but slow</small></button>
+          <button class="choice" role="radio" aria-checked="false" data-where="folder"><strong>A folder on this PC</strong><small>Copy it to the card yourself</small></button>
+        </div>
+        <div class="where" data-for="card">
+          <div id="cards" class="sd-grid"></div>
+        </div>
+        <div class="where hidden" data-for="wifi">
+          <p class="muted">On the 3DS, open <strong>ftpd</strong> and keep it open. Type the address it shows. Keep the 3DS plugged in: this can take an hour or more.</p>
+          <div class="input-row">
+            <input id="address" type="text" placeholder="192.168.1.50:5000" aria-label="The address ftpd shows" />
+            <button class="btn btn-secondary" id="test-wifi">Connect</button>
+          </div>
+          <div id="wifi-status" class="status-box hidden" role="status"></div>
+        </div>
+        <div class="where hidden" data-for="folder">
+          <p class="muted">Setup makes a folder called <code>copy-to-sd-card</code> next to itself and opens it when it's done.</p>
+        </div>
+      </section>
+
+      <section class="card">
+        <div class="action-row">
+          <div>
+            <h2>Put the game together</h2>
+            <p class="muted" id="hint"></p>
+          </div>
+          <button class="btn btn-primary btn-lg" id="start" disabled>Start</button>
+        </div>
+        <div id="progress" class="progress-wrap hidden">
+          <div class="progress-meta"><span id="stage" role="status"></span><span id="percent"></span></div>
+          <div class="progress-track"><div class="progress-fill" id="fill"></div></div>
+        </div>
+        <div id="problem" class="status-box err hidden" role="alert"></div>
+        <details class="log-details hidden" id="details"><summary>Details</summary><pre id="log"></pre></details>
+      </section>
+    </main>
+
+    <main id="done" class="hidden">
+      <section class="card">
+        <div class="card-head">
+          <span class="step-num step-ok">✓</span>
+          <div><h2>Your files are ready. Last part: install the game on the 3DS</h2></div>
+        </div>
+        <ol class="guide-list">
+          <li id="done-first"></li>
+          <li>On the 3DS, open <strong>FBI</strong>, then <strong>SD</strong>, then <strong>cias</strong>.</li>
+          <li>Choose <code id="cia"></code>, then <strong>Install CIA</strong>.</li>
+          <li>Press HOME and start <strong>Wind Waker 3DS</strong>.</li>
+        </ol>
+        <p class="muted" id="plain">If that file doesn't install, use <code>WindWaker3DS.cia</code>: the same game with a plain banner.</p>
+        <p class="muted">These files hold data from your disc. They are for your own 3DS, so please don't share them.</p>
+        <div class="action-row done-buttons">
+          <button class="btn btn-secondary hidden" id="open-folder">Open the folder</button>
+          <button class="btn btn-ghost" id="again">Back to the start</button>
+        </div>
+      </section>
+    </main>
+  </div>
+  <script src="app.js"></script>
+</body>
+</html>
