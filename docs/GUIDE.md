@@ -140,8 +140,8 @@ Tap **Save** to keep a change, or **Back** to drop it. The first start uses Stan
 
 The game aims for 30 frames per second. When a scene is too heavy it draws fewer pictures, but the game itself keeps its normal speed.
 Most places run at about 30 on a real New 3DS XL, with short dips.
-The slowest place we have measured is the second fight with Gohma, inside Ganon's Tower, at about 22. The [table on the front page](../README.md#speed)
-has more numbers. **Wide** (800 × 240) also held about 30 in the four places we timed, but dips a little deeper in some.
+The slowest place we have measured is the second fight with Gohma, inside Ganon's Tower, at about 26. The [table on the front page](../README.md#speed)
+has more numbers. **Wide** (800 × 240) also held about 30 in five of the six places we timed, but a hall in Helmaroc King's tower ran at 24.
 
 If it feels slow:
 

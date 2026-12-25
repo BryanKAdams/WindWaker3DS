@@ -67,14 +67,14 @@ about 20 seconds per place:
 
 | Place | Average | Slowest 5% of frames |
 |---|---|---|
-| Outset Island | 29.9 fps | 26.4 fps |
-| The forest on Outset | 29.9 fps | 24.0 fps |
-| Dragon Roost Island | 29.7 fps | 22.7 fps |
-| Forbidden Woods | 29.9 fps | 26.8 fps |
-| Tower of the Gods | 29.9 fps | 27.0 fps |
-| **All 14 places we time** | **29.9 fps** | **26.1 fps** |
+| Outset Island | 29.9 fps | 27.3 fps |
+| The forest on Outset | 29.9 fps | 24.4 fps |
+| Dragon Roost Island | 29.6 fps | 21.9 fps |
+| Forbidden Woods | 29.9 fps | 27.4 fps |
+| Tower of the Gods | 29.9 fps | 26.8 fps |
+| **All 14 places we time** | **29.9 fps** | **26.0 fps** |
 
-Some places are slower. The slowest we have measured is the second fight with Gohma, inside Ganon's Tower, at about 22 fps.
+Some places are slower. The slowest we have measured is the second fight with Gohma, inside Ganon's Tower, at about 26 fps.
 You can also notice a short pause when a new area loads.
 
 ## Good to know
