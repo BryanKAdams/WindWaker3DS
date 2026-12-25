@@ -44,11 +44,11 @@ class Progress(unittest.TestCase):
     def test_goes_up_to_the_end(self) -> None:
         percent, stage, seen = 0, "", []
         for line in ("[1/6] Checking your disc image: x", "      600/1321 archives", "[5/6] Converting 1897 models...",
-                     "Making the animated HOME Menu banner from your disc...", "Copying to E:\\: 50%", "Copied."):
+                     "Making the animated HOME Menu banner from your disc...", "Checking the card: 100%", "Copying to E:\\: 50%", "Copied and checked."):
             percent, stage = setup.progress_of(line, percent, stage)
             seen.append(percent)
         self.assertEqual(seen, sorted(seen))
-        self.assertEqual((seen[4], percent), (62, 99))
+        self.assertEqual((seen[4], seen[5], percent), (35, 67, 99))
 
 
 class LocalPage(unittest.TestCase):

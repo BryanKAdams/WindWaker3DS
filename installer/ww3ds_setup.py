@@ -210,7 +210,7 @@ STAGES = ((r"\[1/6\]", 1, "Checking your disc image"), (r"\[2/6\]", 2, "Reading 
           (r"Making the animated", 24, "Making your HOME Menu banner"),
           (r"Your files are already converted", 25, "Already converted earlier"),
           (r"Looking at what is already", 25, "Looking at what is already there"), (r"Everything is already there", 99, "Finishing"),
-          (r"Copied\.", 99, "Finishing"))
+          (r"Copied", 99, "Finishing"))
 
 
 def progress_of(line: str, percent: int, stage: str) -> tuple[int, str]:
@@ -218,7 +218,9 @@ def progress_of(line: str, percent: int, stage: str) -> tuple[int, str]:
     if m := re.search(r"(\d+)/(\d+) archives", line):
         return max(percent, 2 + 10 * int(m[1]) // max(1, int(m[2]))), stage
     if m := re.match(r"Copying to (.*): (\d+)%", line.strip()):
-        return max(percent, 25 + 74 * int(m[2]) // 100), f"Copying to {m[1]}"
+        return max(percent, 35 + 64 * int(m[2]) // 100), f"Copying to {m[1]}"
+    if m := re.match(r"Checking the card: (\d+)%", line.strip()):
+        return max(percent, 25 + 10 * int(m[1]) // 100), "Checking the files already on the card"
     for pattern, at, text in STAGES:
         if re.match(pattern, line.strip()):
             return max(percent, at), text
@@ -269,7 +271,7 @@ class Job:
                     self.state["percent"], self.state["stage"] = progress_of(line, self.state["percent"], self.state["stage"])
                     if m := re.search(r"cias, (\S+\.cia)", line):
                         self.state["cia"] = m[1]
-                    if line and not line.startswith("Copying to "):
+                    if line and not line.startswith(("Copying to ", "Checking the card: ")):
                         self.state["log"].append(line)
             code = self.process.wait()
         except (OSError, ValueError) as error:

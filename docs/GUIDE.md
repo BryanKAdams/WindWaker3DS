@@ -36,7 +36,7 @@ European, Japanese and Wii U (HD) versions don't work. Setup checks this first a
 7. Press **Start**.
 
 Setup converts the game's models and textures into the 3DS's own formats. That took under a minute on our test PC. Copying to the
-card takes longer, several minutes on a slow card reader.
+card takes longer, several minutes on a slow card reader. Every file is then read back from the card to make sure it arrived whole.
 
 **Stopped halfway?** Run it again. It skips what is already done, and repairs files that are missing or damaged.
 
@@ -183,6 +183,7 @@ If the release notes say **"CIA only"**, you can skip Setup and install the new 
 | "The 3DS didn't answer" | Keep ftpd open on the 3DS, check the address, and check that the PC and the 3DS are on the same network. |
 | "needs … GB free" | Free some space on the drive it names. |
 | "The copy stopped" | Check the card's lock switch and the reader, then run Setup again. It continues. |
+| "came back damaged from the card" | Try another card reader and run Setup again. If it keeps happening, the card may be failing: back it up and replace it. |
 | "files are not what this version of the game needs" | The disc image is damaged or modified. Use a clean copy. |
 | "The animated banner could not be made" | Nothing to worry about. Install `WindWaker3DS.cia`. |
 
