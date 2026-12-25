@@ -12,3 +12,5 @@
 - 3D is experimental. Raising the slider froze earlier test versions.
 - A few busy places run below 30 frames per second, mostly late in the game.
 - The big pigs all have the same color.
+- Late in the game, a hall in Helmaroc King's tower can turn bright orange.
+- Some antivirus programs may warn about Setup. We believe these are false alarms; the front page explains why.
