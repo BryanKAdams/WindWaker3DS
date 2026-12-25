@@ -58,9 +58,10 @@ Start **Wind Waker 3DS** from the HOME Menu.
 > [!NOTE]
 > Windows may say it protected your PC, because the program isn't signed. Choose **More info → Run anyway**.
 >
-> Some antivirus programs may also warn about the converters inside Setup. On VirusTotal, 10 of 67 scanners flagged a test copy. We
-> rebuilt the flagged files from our own source and they matched, so we believe these are false alarms. Only download Setup from this
-> page. You can check your copy against `SHA256SUMS.txt` in the release.
+> Some antivirus programs may also warn about the converters inside Setup.
+> [On VirusTotal](https://www.virustotal.com/gui/file/c53872cf7b25a02a576d4d4568d51e94baf66c6526a01c23060e1a4ec12e3ffb), about 10 of 65
+> scanners flag version 1.0.0. We checked the flagged files against our own source, found nothing added, and believe these are false alarms.
+> Only download Setup from this page. You can check your copy against `SHA256SUMS.txt` in the release.
 
 Is your disc image an `.rvz`, `.wia`, `.gcz` or `.ciso`? [Convert it in Dolphin first](docs/GUIDE.md#your-disc-image).
 
