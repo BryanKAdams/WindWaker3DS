@@ -127,7 +127,15 @@ def inspect_iso(path_str: str) -> dict:
         return {
             "ok": False,
             "title": "This disc image is not complete",
-            "detail": "It was shortened (trimmed or NKit) or the copy stopped early. Make a full copy of your disc.",
+            "detail": f"It was shortened (trimmed or NKit) or the copy stopped early: it has {size:,} bytes, a full one has {GC_ISO_SIZE:,}. "
+                      "Make a full copy of your disc.",
+        }
+    if size > GC_ISO_SIZE:  # the game checks for exactly this size
+        return {
+            "ok": False,
+            "title": "This disc image is too big",
+            "detail": f"It has {size:,} bytes, a proper copy has exactly {GC_ISO_SIZE:,}, and the game only starts with that. "
+                      "Make a new copy of your disc.",
         }
 
     return {
@@ -391,8 +399,8 @@ def note(text: str) -> None:
         pass
 
 
-def message(text: str, kind: int = 0x10) -> None:
-    ctypes.windll.user32.MessageBoxW(None, text, APP_NAME, kind | 0x40000)
+def message(text: str, kind: int = 0x10) -> int:
+    return ctypes.windll.user32.MessageBoxW(None, text, APP_NAME, kind | 0x40000)
 
 
 def answered(server: Server, process, wait: float, after_exit: float) -> bool:
@@ -408,58 +416,62 @@ def answered(server: Server, process, wait: float, after_exit: float) -> bool:
     return True
 
 
-def open_page(server: Server, profiles: list[str], wait: float = 45, after_exit: float = 8):
-    """The page in a window of its own, else as a tab of the player's browser. Returns the window's process, if there is one."""
-    for browser in find_browsers():
-        # Not mkdtemp: after "Run as administrator" its folder is closed to the browser, which gives up those rights before it starts.
+def windows(server: Server, profiles: list[str]):
+    """Ways to show the page, best first: (name, start), where start gives the window's process or None for a tab."""
+    def own_window(browser: str):
+        # Its own browser profile, because an Edge that is already running would take the page over. Not mkdtemp: after "Run as
+        # administrator" its folder is closed to the browser, which gives up those rights before it starts.
         profile = str(Path(tempfile.gettempdir()) / f"ww3ds-setup-{secrets.token_hex(6)}")
-        try:
-            os.mkdir(profile)
-            profiles.append(profile)
-            process = subprocess.Popen([browser, f"--app={server.url}", "--window-size=900,860", f"--user-data-dir={profile}", "--no-first-run",
-                                        "--no-default-browser-check", "--disable-background-timer-throttling", "--disable-extensions",
-                                        "--disable-sync", "--disable-features=msEdgeSidebarV2,Translate"])
-        except OSError as error:
-            note(f"{browser} did not start: {error}")
-            continue
-        if answered(server, process, wait, after_exit):
-            note(f"{browser} shows the page")
-            return process
-        note(f"{browser} did not show the page (exit code {process.poll()})")
-        if process.poll() is None:
-            subprocess.run(["taskkill", "/T", "/F", "/PID", str(process.pid)], capture_output=True, creationflags=0x08000000)
-    try:
-        webbrowser.open(server.url)
-    except (OSError, webbrowser.Error) as error:
-        note(f"the default browser did not start: {error}")
-    if answered(server, None, wait, after_exit):
-        note("the default browser shows the page")
-        return None
-    note("no browser showed the page")
-    message("Setup could not open its window by itself.\n\nPress Ctrl+C now to copy this message, press OK, and paste this address into any "
-            f"browser on this PC:\n\n{server.url}\n\nSetup keeps running for 10 minutes. It works only on this PC and does not use the internet.")
-    if not answered(server, None, 600, 600):
-        message("Setup is closing because no browser opened its page. Please report this and add setup-window.txt from Setup's folder.")
-        raise SystemExit(0)
-    return None
+        os.mkdir(profile)
+        profiles.append(profile)
+        return subprocess.Popen([browser, f"--app={server.url}", "--window-size=900,860", f"--user-data-dir={profile}", "--no-first-run",
+                                 "--no-default-browser-check", "--disable-background-timer-throttling", "--disable-extensions",
+                                 "--disable-sync", "--disable-features=msEdgeSidebarV2,Translate"])
+    for browser in find_browsers():
+        yield browser, lambda browser=browser: own_window(browser)
+    yield "the default browser", lambda: webbrowser.open(server.url) and None
 
 
-def show_window(server: Server) -> None:
-    """Until the window is closed. It gets its own browser profile, because an Edge that is already running would take the page over and
-    this program would think its window had closed."""
+def watch(server: Server, process) -> bool:
+    """Until the player closes the page (True), or it is lost: the browser died or its page went quiet right after it was shown (False)."""
+    shown = time.monotonic()
+    while True:
+        time.sleep(0.5)
+        now = time.monotonic()
+        silent, new, working = now - server.seen, now - shown < 90, server.job.snapshot()["running"]
+        if server.closing:
+            if silent > 6:
+                note("the window was closed")
+                return True
+        elif process is not None and process.poll() is not None:
+            if silent > 5:
+                note(f"the browser ended by itself {now - shown - silent:.0f} s after it showed the page (exit code {process.poll() & 0xFFFFFFFF:#x})")
+                return not (new or working)
+        elif silent > (20 if new else 600) and not working:  # later on, a sleeping tab may be quiet for a while
+            note(f"nothing from the window for {silent:.0f} s")
+            return not new
+
+
+def show_window(server: Server, wait: float = 45, after_exit: float = 8) -> bool:
+    """Until the player closes the window. False if no browser could keep it open."""
     profiles: list[str] = []
     try:
-        process = open_page(server, profiles)
-        while True:
-            time.sleep(0.5)
-            silent = time.monotonic() - server.seen
-            gone = process is not None and process.poll() is not None
-            if server.closing and silent > 6:
-                note("the window was closed")
-                return
-            if not server.job.snapshot()["running"] and silent > (60 if gone else 600):  # a sleeping tab is quiet for a while
-                note(f"nothing from the window for {silent:.0f} s")
-                return
+        for name, start in windows(server, profiles):
+            server.met = server.closing = False
+            try:
+                process = start()
+            except (OSError, webbrowser.Error) as error:
+                note(f"{name} did not start: {error}")
+                continue
+            if answered(server, process, wait, after_exit):
+                note(f"{name} shows the page")
+                if watch(server, process):
+                    return True
+            else:
+                note(f"{name} did not show the page (exit code {process and process.poll()})")
+            if process is not None and process.poll() is None:
+                subprocess.run(["taskkill", "/T", "/F", "/PID", str(process.pid)], capture_output=True, creationflags=0x08000000)
+        return False
     finally:
         server.job.stop()
         for profile in profiles:
@@ -470,11 +482,24 @@ def show_window(server: Server) -> None:
                 time.sleep(0.5)
 
 
+def text_window() -> None:
+    """Setup without a browser: the same work, with its questions in a text window."""
+    note("going on in a text window")
+    subprocess.Popen(([sys.executable] if PACKED else [sys.executable, str(HERE.parent / "scripts/3ds/setup/ww3ds_setup.py")]) + ["--text"],
+                     creationflags=0 if PACKED else 0x10)
+
+
 def main() -> int:
-    windll = ctypes.windll.kernel32
+    windll = ctypes.WinDLL("kernel32", use_last_error=True)
+    windll.CreateEventW.restype = ctypes.c_void_p
+    give_way = ctypes.c_void_p(windll.CreateEventW(None, True, False, "WindWaker3DS-Setup-give-way"))
     windll.CreateMutexW(None, False, "WindWaker3DS-Setup-window")
-    if windll.GetLastError() == 183:
-        message("Setup is already open. Look for its window or its browser tab.", 0x40)
+    if ctypes.get_last_error() == 183:
+        if message("Setup is already open.\n\nCan you see its window, or its tab in your browser?\n\nChoose No to close it and use Setup in a plain "
+                   "text window instead. It needs no browser.", 0x24) == 7:
+            windll.SetEvent(give_way)
+            time.sleep(3)
+            text_window()
         return 0
     try:
         (HERE / "setup-window.txt").unlink(missing_ok=True)
@@ -484,7 +509,7 @@ def main() -> int:
         pass
     note(f"started, Windows {'.'.join(map(str, sys.getwindowsversion().platform_version))}, administrator: {bool(ctypes.windll.shell32.IsUserAnAdmin())}")
     try:
-        return run()
+        return run(lambda: windll.WaitForSingleObject(give_way, -1))
     except Exception:
         report = traceback.format_exc()
         note(report)
@@ -492,15 +517,24 @@ def main() -> int:
         return 0
 
 
-def run() -> int:
+def run(told_to_close=None) -> int:
     server = Server()
+
+    def step_aside() -> None:
+        told_to_close()
+        note("closed for the text window")
+        server.job.stop()
+        os._exit(0)
+    if told_to_close:
+        threading.Thread(target=step_aside, daemon=True).start()
     if os.environ.get("WW3DS_SETUP_TEST"):  # the tests drive it without a window
         Path(os.environ["WW3DS_SETUP_TEST"]).write_text(server.url, encoding="utf-8")
         while not server.closing:
             time.sleep(0.2)
         server.job.stop()
-    else:
-        show_window(server)
+    elif not show_window(server):
+        message("Your browser could not keep Setup's window open.\n\nPress OK to go on in a plain text window instead. It does the same work.", 0x40)
+        text_window()
     return 0
 
 

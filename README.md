@@ -63,6 +63,8 @@ Start **Wind Waker 3DS** from the HOME Menu.
 > scanners flag version 1.0.0. We checked the flagged files against our own source, found nothing added, and believe these are false alarms.
 > Only download Setup from this page. You can check your copy against `SHA256SUMS.txt` in the release.
 
+Setup's window doesn't stay open? Drag your `.iso` file onto `WindWaker3DS-Setup.exe`: it then works in a text window and needs no browser.
+
 Is your disc image an `.rvz`, `.wia`, `.gcz` or `.ciso`? [Convert it in Dolphin first](docs/GUIDE.md#your-disc-image).
 
 ## Speed

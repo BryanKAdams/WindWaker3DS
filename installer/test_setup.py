@@ -42,6 +42,19 @@ class Discs(unittest.TestCase):
             self.assertIn(advice, result["detail"])
 
 
+    def test_only_the_exact_size_is_right(self) -> None:
+        with tempfile.TemporaryDirectory() as folder:
+            path = Path(folder) / "a.iso"
+            for extra, title in ((-1, "not complete"), (0, "right disc"), (1, "too big"), (32768, "too big")):
+                with path.open("wb") as out:
+                    subprocess.run(["fsutil", "sparse", "setflag", str(path)], capture_output=True)  # no real space is used
+                    out.write(disc())
+                    out.truncate(setup.GC_ISO_SIZE + extra)
+                result = setup.inspect_iso(str(path))
+                self.assertIn(title, result["title"])
+                self.assertEqual(result["ok"], extra == 0)
+
+
 class Progress(unittest.TestCase):
     def test_goes_up_to_the_end(self) -> None:
         percent, stage, seen = 0, "", []
@@ -69,48 +82,58 @@ class LocalPage(unittest.TestCase):
 
 
 class Window(unittest.TestCase):
-    """A browser that starts and shows nothing must never end Setup without a word."""
+    """A browser that starts, and shows nothing or dies, must never end Setup without a word."""
 
     def setUp(self) -> None:
-        self.server, self.said, self.opened = setup.Server(), [], []
+        self.server, self.notes = setup.Server(), []
+        self.addCleanup(self.server.server_close)
         self.addCleanup(self.server.shutdown)
-        for name, value in (("message", lambda text, *_: self.said.append(text)), ("note", lambda *_: None),
-                            ("find_browsers", lambda: [str(Path(setup.os.environ["WINDIR"]) / "System32/where.exe")])):  # exits at once
-            patch = mock.patch.object(setup, name, value)
-            patch.start()
-            self.addCleanup(patch.stop)
+        patch = mock.patch.object(setup, "note", self.notes.append)
+        patch.start()
+        self.addCleanup(patch.stop)
 
-    def visit(self, url: str) -> None:
-        self.opened.append(url)
-        urllib.request.urlopen(urllib.request.Request(f"http://{self.server.address}/status", b"{}", {"X-Setup": self.server.token}), timeout=5)
+    def ask(self, path: str) -> None:
+        urllib.request.urlopen(urllib.request.Request(f"http://{self.server.address}/{path}", b"{}", {"X-Setup": self.server.token}), timeout=5).close()
 
-    def test_next_browser_is_used(self) -> None:
-        profiles = []
-        with mock.patch.object(setup.webbrowser, "open", self.visit):
-            self.assertIsNone(setup.open_page(self.server, profiles, 2, 0.5))
-        self.assertEqual((self.opened, self.said), ([self.server.url], []))
-        for profile in profiles:
-            Path(profile).rmdir()
+    def browser(self, seconds: float, shows: bool = True):
+        """A stand-in browser that lives this long."""
+        def start():
+            process = subprocess.Popen([sys.executable, "-c", f"import time; time.sleep({seconds})"])
+            self.addCleanup(process.wait)
+            shows and self.ask("status")
+            return process
+        return start
 
-    def test_no_browser_is_explained(self) -> None:
-        profiles, real, waits = [], setup.answered, []
+    def closed_by_player(self):
+        self.ask("status")
+        self.ask("closing")
 
-        def answered(server, process, wait, after_exit):
-            waits.append(wait)
-            return real(server, process, min(wait, 0.5), 0.2)
-        with mock.patch.object(setup.webbrowser, "open", lambda url: False), mock.patch.object(setup, "answered", answered):
-            with self.assertRaises(SystemExit) as ended:
-                setup.open_page(self.server, profiles)
-        self.assertEqual((ended.exception.code, waits[-1]), (0, 600))
-        self.assertIn(self.server.url, self.said[0])
-        self.assertIn("report", self.said[1])
-        for profile in profiles:
-            Path(profile).rmdir()
+    def show(self, *ways) -> bool:
+        with mock.patch.object(setup, "windows", lambda *_: [(str(n), way) for n, way in enumerate(ways)]):
+            return setup.show_window(self.server, 3, 0.5)
+
+    def test_browser_that_dies_is_replaced(self) -> None:
+        self.assertTrue(self.show(self.browser(1), self.closed_by_player))
+        self.assertIn("ended by itself", self.notes[1])
+        self.assertEqual(self.notes[-1], "the window was closed")
+
+    def test_browser_that_shows_nothing_is_replaced(self) -> None:
+        self.assertTrue(self.show(self.browser(0, False), self.closed_by_player))
+
+    def test_no_browser_is_reported(self) -> None:
+        self.assertFalse(self.show(self.browser(0, False), self.browser(1)))
+
+    def test_text_window_is_offered(self) -> None:
+        with mock.patch.object(setup, "show_window", lambda _: False), mock.patch.object(setup, "message") as said, \
+                mock.patch.object(setup, "text_window") as text:
+            self.assertEqual(setup.run(), 0)
+        said.assert_called_once()
+        text.assert_called_once()
 
     def test_profile_is_open_to_a_normal_browser(self) -> None:
         profiles = []
-        with mock.patch.object(setup.webbrowser, "open", self.visit):
-            setup.open_page(self.server, profiles, 2, 0.5)
+        with mock.patch.object(setup, "find_browsers", lambda: ["x"]), mock.patch.object(setup.subprocess, "Popen"):
+            next(iter(setup.windows(self.server, profiles)))[1]()
         rights = subprocess.run(["icacls", profiles[0]], capture_output=True, text=True).stdout
         Path(profiles[0]).rmdir()
         self.assertIn("(I)", rights)  # inherited from the player's own Temp folder

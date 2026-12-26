@@ -1,5 +1,11 @@
 # What's new
 
+## 1.0.2 (Setup fixes)
+
+- If your browser closes Setup's window by itself, Setup opens it in another browser, or goes on in a plain text window.
+- Setup refuses a disc image that isn't exactly the right size. The game rejected those with "Unexpected file size".
+- The game is the same file as in 1.0.0.
+
 ## 1.0.1 (Setup fix)
 
 - Setup no longer closes by itself without a word when its window does not appear. It tries your other browsers, then tells you what to do.

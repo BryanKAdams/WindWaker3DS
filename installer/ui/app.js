@@ -153,5 +153,13 @@ addEventListener("beforeunload", (e) => { if (working) e.preventDefault(); });
 addEventListener("pagehide", () => navigator.sendBeacon("/closing?t=" + token, "{}"));
 
 choose("card");
+call("status").then((state) => {  // the page was opened again in the middle of the work
+  if (!state.running) return;
+  working = true;
+  where = state.where;
+  $("progress").classList.remove("hidden");
+  $("details").classList.remove("hidden");
+  refresh();
+});
 call("discs").then((discs) => { if (!iso && discs.length) useDisc({ ...discs[0], title: "Found your disc image" }); });
 tick();
