@@ -1,5 +1,10 @@
 # What's new
 
+## 1.0.1 (Setup fix)
+
+- Setup no longer closes by itself without a word when its window does not appear. It tries your other browsers, then tells you what to do.
+- The game is the same file as in 1.0.0.
+
 ## 1.0.0 (first release)
 
 - The whole game, native on the New 3DS, with a full bottom-screen menu.
