@@ -116,6 +116,8 @@ async function tick() {
       $("percent").textContent = state.percent + "%";
       $("fill").style.width = state.percent + "%";
       $("log").textContent = state.log.join("\n");
+      if (state.notice) status($("notice"), false, "Something on this PC is holding Setup back", state.notice);
+      $("notice").classList.toggle("hidden", !state.notice);
       if (state.done) finished(state);
     } else if ($("done").classList.contains("hidden")) {
       showCards(await call("cards"));

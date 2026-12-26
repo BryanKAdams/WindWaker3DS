@@ -230,6 +230,10 @@ def progress_of(line: str, percent: int, stage: str) -> tuple[int, str]:
         return max(percent, 35 + 64 * int(m[2]) // 100), f"Copying to {m[1]}"
     if m := re.match(r"Checking the card: (\d+)%", line.strip()):
         return max(percent, 25 + 10 * int(m[1]) // 100), "Checking the files already on the card"
+    if m := re.match(r"HELPERS (\d+)", line):  # about 127 for Link, the sea and Outset, then one for each of the 1,897 models
+        done = int(m[1])
+        at = 13 + 3 * done // 127 if done <= 127 else min(16 + 6 * (done - 127) // 1897, 22)
+        return max(percent, at) if percent >= 13 else percent, stage
     for pattern, at, text in STAGES:
         if re.match(pattern, line.strip()):
             return max(percent, at), text
@@ -241,7 +245,7 @@ class Job:
 
     def __init__(self) -> None:
         self.lock, self.process = threading.Lock(), None
-        self.state = {"running": False, "done": False, "ok": False, "percent": 0, "stage": "", "problem": "", "where": "", "cia": "",
+        self.state = {"running": False, "done": False, "ok": False, "percent": 0, "stage": "", "problem": "", "notice": "", "where": "", "cia": "",
                       "log": []}
 
     def snapshot(self) -> dict:
@@ -262,7 +266,7 @@ class Job:
         with self.lock:
             if self.state["running"]:
                 return {"ok": False, "problem": "Setup is already working."}
-            self.state.update(running=True, done=False, ok=False, percent=0, stage="Starting", problem="", where=where, cia="", log=[])
+            self.state.update(running=True, done=False, ok=False, percent=0, stage="Starting", problem="", notice="", where=where, cia="", log=[])
         threading.Thread(target=self.work, args=(self.command(iso, where, target),), daemon=True).start()
         return {"ok": True}
 
@@ -276,17 +280,21 @@ class Job:
                 if line.startswith("PROBLEM "):
                     problem = json.loads(line[8:])
                     continue
+                if line.startswith("WAITING "):
+                    with self.lock:
+                        self.state["notice"] = json.loads(line[8:])
+                    continue
                 with self.lock:
                     self.state["percent"], self.state["stage"] = progress_of(line, self.state["percent"], self.state["stage"])
                     if m := re.search(r"cias, (\S+\.cia)", line):
                         self.state["cia"] = m[1]
-                    if line and not line.startswith(("Copying to ", "Checking the card: ")):
+                    if line and not line.startswith(("Copying to ", "Checking the card: ", "HELPERS ")):
                         self.state["log"].append(line)
             code = self.process.wait()
         except (OSError, ValueError) as error:
             problem = str(error)
         with self.lock:
-            self.state.update(running=False, done=True, ok=code == 0)
+            self.state.update(running=False, done=True, ok=code == 0, notice="")
             if code == 0:
                 self.state.update(percent=100, stage="Done")
             else:

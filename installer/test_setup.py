@@ -8,6 +8,8 @@ import struct
 import subprocess
 import sys
 import tempfile
+import time
+import threading
 import unittest
 from unittest import mock
 import urllib.error
@@ -64,6 +66,27 @@ class Progress(unittest.TestCase):
             seen.append(percent)
         self.assertEqual(seen, sorted(seen))
         self.assertEqual((seen[4], seen[5], percent), (35, 67, 99))
+
+
+class HeldBack(unittest.TestCase):
+    """A helper program that antivirus holds must be named, never leave Setup standing still without a word."""
+
+    def test_helper_counts_move_the_bar(self) -> None:
+        percent, stage = setup.progress_of("HELPERS 1", 5, "x")
+        self.assertEqual(percent, 5)  # the first one runs while the disc is still being read
+        seen = [setup.progress_of(f"HELPERS {n}", 13, "x")[0] for n in (10, 64, 127, 1000, 2024, 5000)]
+        self.assertEqual((seen, seen[0], seen[2], seen[-1]), (sorted(seen), 13, 16, 22))
+
+    def test_window_shows_and_clears_the_notice(self) -> None:
+        job, seen = setup.Job(), []
+        code = "import time\nfor t in ('WAITING \"held\"', 'WAITING \"\"'):\n print(t, flush=True); time.sleep(1)"
+        worker = threading.Thread(target=job.work, args=([sys.executable, "-c", code],))
+        worker.start()
+        while worker.is_alive():
+            seen.append(job.snapshot()["notice"])
+            time.sleep(0.05)
+        self.assertIn("held", seen)
+        self.assertEqual((job.state["notice"], job.state["ok"], job.state["log"]), ("", True, []))
 
 
 class LocalPage(unittest.TestCase):

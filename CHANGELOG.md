@@ -1,5 +1,14 @@
 # What's new
 
+## 1.0.3 (bug fixes)
+
+- Tetra's eyes are back, and her and Princess Zelda's faces and hair have the right colors.
+- People and things no longer stay invisible after the 3DS was short of memory for a moment: Sue-Belle on Outset, the pirate ship.
+- The B button no longer stays on the screen during cutscenes.
+- New setting: invert the C-Stick (Settings > Controls > Camera).
+- The sound is louder, and Depth of Field looks smooth instead of blocky.
+- Setup tells you when your antivirus holds back a part of it, instead of standing still at 13%.
+
 ## 1.0.2 (Setup fixes)
 
 - If your browser closes Setup's window by itself, Setup opens it in another browser, or goes on in a plain text window.
