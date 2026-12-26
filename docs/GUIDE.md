@@ -30,7 +30,7 @@ European, Japanese and Wii U (HD) versions don't work. Setup checks this first a
 1. Download `WindWaker3DS-Setup.zip` from the [releases page](https://github.com/BryanKAdams/WindWaker3DS/releases).
 2. Right-click it, choose **Extract All**, and open the new folder. Setup can't run from inside the zip.
 3. Turn the 3DS off and put its SD card in the PC.
-4. Open `WindWaker3DS-Setup.exe`. If Windows says it protected your PC, choose **More info → Run anyway**: the program isn't signed.
+4. Open `WindWaker3DS-Setup.exe`. If Windows or antivirus software blocks it, stop and [check the warning](ANTIVIRUS.md).
 5. Choose your disc image. If it's in Downloads, Documents or on the Desktop, Setup may find it by itself.
 6. Choose where the game should go. Your SD card shows up by itself when you put it in the PC.
 7. Press **Start**.

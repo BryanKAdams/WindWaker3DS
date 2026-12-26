@@ -55,15 +55,14 @@ Start **Wind Waker 3DS** from the HOME Menu.
 
 <p align="center"><img src="docs/images/setup.png" width="560" alt="The Setup window: choose your disc image, choose where the game should go, press Start"></p>
 
-> [!NOTE]
-> Windows may say it protected your PC, because the program isn't signed. Choose **More info → Run anyway**.
+> [!IMPORTANT]
+> **Did Windows or your antivirus block Setup?** Keep protection on and leave blocked files in quarantine.
+> We rebuilt all six converters and each matched the published copy byte for byte. Some scanners still flag them,
+> especially `texture_cook.dll`.
 >
-> Some antivirus programs may also warn about the converters inside Setup.
-> [On VirusTotal](https://www.virustotal.com/gui/file/c53872cf7b25a02a576d4d4568d51e94baf66c6526a01c23060e1a4ec12e3ffb), about 10 of 65
-> scanners flag version 1.0.0. We checked the flagged files against our own source, found nothing added, and believe these are false alarms.
-> Only download Setup from this page. You can check your copy against `SHA256SUMS.txt` in the release.
+> [Read the investigation, check your ZIP and report a warning](docs/ANTIVIRUS.md).
 
-Setup's window doesn't stay open? Drag your `.iso` file onto `WindWaker3DS-Setup.exe`: it then works in a text window and needs no browser.
+Setup's window doesn't stay open? If there was no security warning, drag your `.iso` file onto `WindWaker3DS-Setup.exe`: it then works in a text window and needs no browser.
 
 Is your disc image an `.rvz`, `.wia`, `.gcz` or `.ciso`? [Convert it in Dolphin first](docs/GUIDE.md#your-disc-image).
 
