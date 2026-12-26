@@ -9,6 +9,7 @@ copy of WindWaker3DS-Setup.exe. scripts/3ds/setup/build_setup.py packs both, wit
 from __future__ import annotations
 
 import ctypes
+import faulthandler
 import http.server
 import json
 import os
@@ -296,7 +297,7 @@ class Server(http.server.ThreadingHTTPServer):
 
     def __init__(self) -> None:
         super().__init__(("127.0.0.1", 0), Page)
-        self.token, self.job, self.seen, self.closing = secrets.token_hex(16), Job(), time.monotonic(), False
+        self.token, self.job, self.seen, self.closing, self.met = secrets.token_hex(16), Job(), time.monotonic(), False, False
         self.address = f"127.0.0.1:{self.server_address[1]}"
         self.url = f"http://{self.address}/?t={self.token}"
         threading.Thread(target=self.serve_forever, daemon=True).start()
@@ -323,6 +324,7 @@ class Page(http.server.BaseHTTPRequestHandler):
         target = UI / {"/": "index.html"}.get(path, path.strip("/"))
         if self.headers.get("Host") != self.server.address or target.parent != UI or target.suffix not in TYPES or not target.is_file():
             return self.answer(b"", status=404)
+        self.server.closing = False  # the page was loaded again
         self.answer(target.read_bytes(), TYPES[target.suffix])
 
     def do_POST(self) -> None:
@@ -331,7 +333,7 @@ class Page(http.server.BaseHTTPRequestHandler):
         if self.headers.get("Host") != self.server.address or not secrets.compare_digest(given.encode(), self.server.token.encode()):
             return self.answer({"ok": False}, status=403)  # another page or program on this PC
         body = json.loads(self.rfile.read(int(self.headers.get("Content-Length", 0))) or b"{}")
-        self.server.seen, self.server.closing = time.monotonic(), url.path == "/closing"
+        self.server.seen, self.server.closing, self.server.met = time.monotonic(), url.path == "/closing", True
         job = self.server.job
         if url.path == "/closing":
             return self.answer({})
@@ -365,60 +367,129 @@ def test_wifi(address: str) -> str | None:
         return str(problem)
 
 
-def find_browser() -> str | None:
+def find_browsers() -> list[str]:
     """Edge comes with Windows 10 and 11."""
     import winreg
+    found = []
     for name in ("msedge.exe", "chrome.exe"):
         for root in (winreg.HKEY_LOCAL_MACHINE, winreg.HKEY_CURRENT_USER):
             try:
-                path = winreg.QueryValue(root, rf"SOFTWARE\Microsoft\Windows\CurrentVersion\App Paths\{name}")
+                path = winreg.QueryValue(root, rf"SOFTWARE\Microsoft\Windows\CurrentVersion\App Paths\{name}").strip('"')
             except OSError:
                 continue
-            if path and Path(path.strip('"')).is_file():
-                return path.strip('"')
+            if path and Path(path).is_file() and path not in found:
+                found.append(path)
+    return found
+
+
+def note(text: str) -> None:
+    """What happened to the window, for a report. Setup also works from a folder it may not write to."""
+    try:
+        with (HERE / "setup-window.txt").open("a", encoding="utf-8") as log:
+            log.write(f"{time.strftime('%H:%M:%S')} {text}\n")
+    except OSError:
+        pass
+
+
+def message(text: str, kind: int = 0x10) -> None:
+    ctypes.windll.user32.MessageBoxW(None, text, APP_NAME, kind | 0x40000)
+
+
+def answered(server: Server, process, wait: float, after_exit: float) -> bool:
+    """Whether the page got in touch: it does within a second of being shown."""
+    began, ended = time.monotonic(), None
+    while not server.met:
+        now = time.monotonic()
+        if process is not None and ended is None and process.poll() is not None:
+            ended = now
+        if now - began > wait or (ended is not None and now - ended > after_exit):
+            return False
+        time.sleep(0.2)
+    return True
+
+
+def open_page(server: Server, profiles: list[str], wait: float = 45, after_exit: float = 8):
+    """The page in a window of its own, else as a tab of the player's browser. Returns the window's process, if there is one."""
+    for browser in find_browsers():
+        # Not mkdtemp: after "Run as administrator" its folder is closed to the browser, which gives up those rights before it starts.
+        profile = str(Path(tempfile.gettempdir()) / f"ww3ds-setup-{secrets.token_hex(6)}")
+        try:
+            os.mkdir(profile)
+            profiles.append(profile)
+            process = subprocess.Popen([browser, f"--app={server.url}", "--window-size=900,860", f"--user-data-dir={profile}", "--no-first-run",
+                                        "--no-default-browser-check", "--disable-background-timer-throttling", "--disable-extensions",
+                                        "--disable-sync", "--disable-features=msEdgeSidebarV2,Translate"])
+        except OSError as error:
+            note(f"{browser} did not start: {error}")
+            continue
+        if answered(server, process, wait, after_exit):
+            note(f"{browser} shows the page")
+            return process
+        note(f"{browser} did not show the page (exit code {process.poll()})")
+        if process.poll() is None:
+            subprocess.run(["taskkill", "/T", "/F", "/PID", str(process.pid)], capture_output=True, creationflags=0x08000000)
+    try:
+        webbrowser.open(server.url)
+    except (OSError, webbrowser.Error) as error:
+        note(f"the default browser did not start: {error}")
+    if answered(server, None, wait, after_exit):
+        note("the default browser shows the page")
+        return None
+    note("no browser showed the page")
+    message("Setup could not open its window by itself.\n\nPress Ctrl+C now to copy this message, press OK, and paste this address into any "
+            f"browser on this PC:\n\n{server.url}\n\nSetup keeps running for 10 minutes. It works only on this PC and does not use the internet.")
+    if not answered(server, None, 600, 600):
+        message("Setup is closing because no browser opened its page. Please report this and add setup-window.txt from Setup's folder.")
+        raise SystemExit(0)
     return None
 
 
 def show_window(server: Server) -> None:
     """Until the window is closed. It gets its own browser profile, because an Edge that is already running would take the page over and
     this program would think its window had closed."""
-    browser, profile, process = find_browser(), None, None
-    if browser:
-        profile = tempfile.mkdtemp(prefix="ww3ds-setup-")
-        process = subprocess.Popen([browser, f"--app={server.url}", "--window-size=900,860", f"--user-data-dir={profile}", "--no-first-run",
-                                    "--no-default-browser-check", "--disable-background-timer-throttling", "--disable-extensions",
-                                    "--disable-sync", "--disable-features=msEdgeSidebarV2,Translate"])
-    else:
-        webbrowser.open(server.url)
+    profiles: list[str] = []
     try:
+        process = open_page(server, profiles)
         while True:
             time.sleep(0.5)
             silent = time.monotonic() - server.seen
             gone = process is not None and process.poll() is not None
-            if (server.closing and silent > 4) or (gone and silent > 20) or (not process and silent > 150):
+            if server.closing and silent > 6:
+                note("the window was closed")
+                return
+            if not server.job.snapshot()["running"] and silent > (60 if gone else 600):  # a sleeping tab is quiet for a while
+                note(f"nothing from the window for {silent:.0f} s")
                 return
     finally:
         server.job.stop()
-        for _ in range(10):  # the browser needs a moment to let go of its files
-            if not profile or not Path(profile).exists():
-                break
-            shutil.rmtree(profile, ignore_errors=True)
-            time.sleep(0.5)
+        for profile in profiles:
+            for _ in range(10):  # the browser needs a moment to let go of its files
+                shutil.rmtree(profile, ignore_errors=True)
+                if not Path(profile).exists():
+                    break
+                time.sleep(0.5)
 
 
 def main() -> int:
     windll = ctypes.windll.kernel32
     windll.CreateMutexW(None, False, "WindWaker3DS-Setup-window")
     if windll.GetLastError() == 183:
-        ctypes.windll.user32.MessageBoxW(None, "Setup is already open.", APP_NAME, 0x40040)
+        message("Setup is already open. Look for its window or its browser tab.", 0x40)
         return 0
+    try:
+        (HERE / "setup-window.txt").unlink(missing_ok=True)
+        crashes = (HERE / "setup-window.txt").open("a", encoding="utf-8")
+        faulthandler.enable(crashes)
+    except OSError:
+        pass
+    note(f"started, Windows {'.'.join(map(str, sys.getwindowsversion().platform_version))}, administrator: {bool(ctypes.windll.shell32.IsUserAnAdmin())}")
     try:
         return run()
     except Exception:
         report = traceback.format_exc()
-        (HERE / "setup-log.txt").write_text(report, encoding="utf-8")
-        ctypes.windll.user32.MessageBoxW(None, "Setup could not open its window. Please report this:\n\n" + report[-900:], APP_NAME, 0x10)
-        return 1
+        note(report)
+        message("Setup could not open its window. Please report this:\n\n" + report[-900:])
+        return 0
 
 
 def run() -> int:

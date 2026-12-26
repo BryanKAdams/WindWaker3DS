@@ -5,9 +5,11 @@ from __future__ import annotations
 import json
 from pathlib import Path
 import struct
+import subprocess
 import sys
 import tempfile
 import unittest
+from unittest import mock
 import urllib.error
 import urllib.request
 
@@ -64,6 +66,55 @@ class LocalPage(unittest.TestCase):
                 urllib.request.urlopen(urllib.request.Request(base + path, b"{}", headers), timeout=5)
         with self.assertRaises(urllib.error.HTTPError):
             urllib.request.urlopen(base + "/../ww3ds_setup.py", timeout=5)
+
+
+class Window(unittest.TestCase):
+    """A browser that starts and shows nothing must never end Setup without a word."""
+
+    def setUp(self) -> None:
+        self.server, self.said, self.opened = setup.Server(), [], []
+        self.addCleanup(self.server.shutdown)
+        for name, value in (("message", lambda text, *_: self.said.append(text)), ("note", lambda *_: None),
+                            ("find_browsers", lambda: [str(Path(setup.os.environ["WINDIR"]) / "System32/where.exe")])):  # exits at once
+            patch = mock.patch.object(setup, name, value)
+            patch.start()
+            self.addCleanup(patch.stop)
+
+    def visit(self, url: str) -> None:
+        self.opened.append(url)
+        urllib.request.urlopen(urllib.request.Request(f"http://{self.server.address}/status", b"{}", {"X-Setup": self.server.token}), timeout=5)
+
+    def test_next_browser_is_used(self) -> None:
+        profiles = []
+        with mock.patch.object(setup.webbrowser, "open", self.visit):
+            self.assertIsNone(setup.open_page(self.server, profiles, 2, 0.5))
+        self.assertEqual((self.opened, self.said), ([self.server.url], []))
+        for profile in profiles:
+            Path(profile).rmdir()
+
+    def test_no_browser_is_explained(self) -> None:
+        profiles, real, waits = [], setup.answered, []
+
+        def answered(server, process, wait, after_exit):
+            waits.append(wait)
+            return real(server, process, min(wait, 0.5), 0.2)
+        with mock.patch.object(setup.webbrowser, "open", lambda url: False), mock.patch.object(setup, "answered", answered):
+            with self.assertRaises(SystemExit) as ended:
+                setup.open_page(self.server, profiles)
+        self.assertEqual((ended.exception.code, waits[-1]), (0, 600))
+        self.assertIn(self.server.url, self.said[0])
+        self.assertIn("report", self.said[1])
+        for profile in profiles:
+            Path(profile).rmdir()
+
+    def test_profile_is_open_to_a_normal_browser(self) -> None:
+        profiles = []
+        with mock.patch.object(setup.webbrowser, "open", self.visit):
+            setup.open_page(self.server, profiles, 2, 0.5)
+        rights = subprocess.run(["icacls", profiles[0]], capture_output=True, text=True).stdout
+        Path(profiles[0]).rmdir()
+        self.assertIn("(I)", rights)  # inherited from the player's own Temp folder
+        self.assertNotIn("OWNER RIGHTS", rights)
 
 
 if __name__ == "__main__":
